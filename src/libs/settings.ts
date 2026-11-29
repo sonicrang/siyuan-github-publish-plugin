@@ -4,6 +4,7 @@
 
 import { SettingUtils } from "./setting-utils";
 import { GitHubAPI } from "./github-api";
+import { normalizeGitHubPath } from "./path-utils";
 import { showMessage } from "siyuan";
 import type { GitHubConfig } from "../types/github";
 
@@ -162,7 +163,10 @@ class GitHubSettings {
             }
         }
         
-        this.settingUtils.set(key, value);
+        const normalizedValue = key === "basePath" && typeof value === "string"
+            ? normalizeGitHubPath(value)
+            : value;
+        this.settingUtils.set(key, normalizedValue);
     }
     
     /**
@@ -203,13 +207,15 @@ class GitHubSettings {
      * 获取当前配置
      */
     getConfig(): GitHubConfig {
-        const basePath = this.settingUtils.get("basePath");
+        const rawBasePath = this.settingUtils.get("basePath");
         return {
             username: this.settingUtils.get("githubUsername") || "",
             accessToken: this.settingUtils.get("accessToken") || "",
             repository: this.settingUtils.get("repository") || "",
             branch: this.settingUtils.get("branch") || "main",
-            basePath: basePath !== undefined && basePath !== null ? basePath : "content/posts",
+            basePath: rawBasePath !== undefined && rawBasePath !== null
+                ? normalizeGitHubPath(String(rawBasePath))
+                : "content/posts",
             customDomain: this.settingUtils.get("customDomain") || "",
             frontMatter: this.settingUtils.get("frontMatter") || ""
         };
