@@ -21,31 +21,11 @@ import { GitHubSettings } from "./libs/settings";
 import { GitHubAPI } from "./libs/github-api";
 import { ContentProcessor } from "./libs/content-processor";
 import { inputDialogSync } from "./libs/dialog";
+import { joinPath } from "./libs/path-utils";
 import type { GitHubConfig, ImageInfo, PublishRecord, PublishRecords } from "./types/github";
 
 const STORAGE_NAME = "github-publish-config.json";
 const PUBLISH_RECORDS_STORAGE = "github-publish-records.json";
-
-/**
- * 辅助函数：规范化路径拼接，处理 basePath 为空或为 / 的情况
- */
-function joinPath(basePath: string, ...parts: string[]): string {
-    // 移除 basePath 前后的斜杠
-    let normalizedBasePath = basePath.replace(/^\/+|\/+$/g, '');
-    
-    // 过滤掉空的路径部分，并移除前后斜杠
-    const normalizedParts = parts
-        .filter(part => part !== null && part !== undefined && part !== '')
-        .map(part => part.replace(/^\/+|\/+$/g, ''));
-    
-    // 如果 basePath 为空，直接连接其他部分
-    if (!normalizedBasePath) {
-        return normalizedParts.join('/');
-    }
-    
-    // 拼接所有部分
-    return [normalizedBasePath, ...normalizedParts].filter(p => p).join('/');
-}
 
 export default class GitHubPublishPlugin extends Plugin {
     private settings: GitHubSettings;
@@ -465,7 +445,7 @@ export default class GitHubPublishPlugin extends Plugin {
                         </div>
                         ` : ''}
                         <div class="b3-label fn__secondary" style="margin-top: 8px; font-size: 12px; color: var(--b3-theme-on-surface-light);" id="filePathPreview">
-                            ${this.i18n.uploadTo}: github.com/${config.repository}/${joinPath(config.basePath, noteTitle)}/index.md
+                            ${this.i18n.uploadTo}: github.com/${config.repository}/${joinPath(config.basePath, noteTitle, 'index.md')}
                             ${config.customDomain ? `<br>${this.i18n.publishAs}: ${config.customDomain}/${noteTitle}` : ''}
                         </div>
                     </div>
@@ -507,9 +487,9 @@ export default class GitHubPublishPlugin extends Plugin {
             const updateFilePathPreview = () => {
                 const fileName = fileNameInput.value.trim() || noteTitle;
                 if (config.customDomain) {
-                    filePathPreview.innerHTML = `上传至: github.com/${config.repository}/${joinPath(config.basePath, fileName)}/index.md<br>发布为: ${config.customDomain}/${fileName}`;
+                    filePathPreview.innerHTML = `上传至: github.com/${config.repository}/${joinPath(config.basePath, fileName, 'index.md')}<br>发布为: ${config.customDomain}/${fileName}`;
                 } else {
-                    filePathPreview.textContent = `上传至: github.com/${config.repository}/${joinPath(config.basePath, fileName)}/index.md`;
+                    filePathPreview.textContent = `上传至: github.com/${config.repository}/${joinPath(config.basePath, fileName, 'index.md')}`;
                 }
                 // 同时更新 Front matter 输入框
                 updateFrontMatterInput();

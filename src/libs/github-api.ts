@@ -1,6 +1,7 @@
 /**
  * GitHub API 封装模块
  */
+import { normalizeGitHubPath } from "./path-utils";
 import type { GitHubAPIResponse } from "../types/github";
 
 class GitHubAPI {
@@ -355,8 +356,16 @@ class GitHubAPI {
         message: string
     ): Promise<GitHubAPIResponse> {
         try {
+            const normalizedPath = normalizeGitHubPath(path);
+            if (!normalizedPath) {
+                return {
+                    status: 400,
+                    error: 'Invalid directory path'
+                };
+            }
+
             // 首先检查目录是否存在
-            const contentsResult = await this.getDirectoryContents(owner, repo, branch, path);
+            const contentsResult = await this.getDirectoryContents(owner, repo, branch, normalizedPath);
             
             // 如果目录不存在（404），直接返回成功
             if (contentsResult.status === 404) {
@@ -426,7 +435,7 @@ class GitHubAPI {
                     base_tree: baseTreeSha,
                     tree: [
                         {
-                            path: path,
+                            path: normalizedPath,
                             mode: '040000', // 目录模式
                             type: 'tree',
                             sha: null // 设置为null表示删除
@@ -594,9 +603,14 @@ class GitHubAPI {
                     throw new Error(`Failed to create blob for ${file.path}: ${errorData.message}`);
                 }
 
+                const normalizedPath = normalizeGitHubPath(file.path);
+                if (!normalizedPath) {
+                    throw new Error(`Invalid file path: ${file.path}`);
+                }
+
                 const blobData = await blobResponse.json();
                 return {
-                    path: file.path,
+                    path: normalizedPath,
                     mode: file.mode || '100644', // 普通文件
                     type: 'blob',
                     sha: blobData.sha
