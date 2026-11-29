@@ -51,7 +51,10 @@ class GitHubSettings {
             value: "",
             type: "textinput",
             title: this.plugin.i18n.accessToken + "<span style=\"color: red;\">*</span>",
-            description: `<a href="https://github.com/settings/tokens" target="_blank" style="color: var(--b3-theme-primary); text-decoration: underline;">GitHub Personal Access Token</a> ${this.plugin.i18n.importantNote.replace("<strong>Note:</strong>", "")}`,
+            description: this.plugin.i18n.accessTokenDesc.replace(
+                "{link}",
+                `<a href="https://github.com/settings/tokens" target="_blank" style="color: var(--b3-theme-primary); text-decoration: underline;">GitHub Personal Access Token</a>`
+            ),
             placeholder: this.plugin.i18n.accessToken,
             action: {
                 callback: () => {
@@ -65,8 +68,8 @@ class GitHubSettings {
             value: "",
             type: "textinput",
             title: this.plugin.i18n.repository + "<span style=\"color: red;\">*</span>",
-            description: this.plugin.i18n.validationErrors.repoFormat,
-            placeholder: this.plugin.i18n.validationErrors.repoFormat.replace("应为 ", ""),
+            description: this.plugin.i18n.repositoryDesc,
+            placeholder: this.plugin.i18n.repositoryPlaceholder,
             action: {
                 callback: () => {
                     this.saveSetting("repository");
@@ -106,9 +109,9 @@ class GitHubSettings {
             key: "customDomain",
             value: "",
             type: "textinput",
-            title: this.plugin.i18n.customDomain || "Custom Domain",
-            description: this.plugin.i18n.customDomain || "Custom domain for your notes website",
-            placeholder: this.plugin.i18n.customDomain || "e.g., https://example.github.com",
+            title: this.plugin.i18n.customDomain,
+            description: this.plugin.i18n.customDomainDesc,
+            placeholder: this.plugin.i18n.customDomainPlaceholder,
             action: {
                 callback: () => {
                     this.saveSetting("customDomain");
@@ -120,9 +123,9 @@ class GitHubSettings {
             key: "frontMatter",
             value: "",
             type: "textarea",
-            title: this.plugin.i18n.frontMatter || "Front Matter",
-            description: this.plugin.i18n.frontMatter || "Add metadata in YAML format at the beginning of Markdown files",
-            placeholder: this.plugin.i18n.frontMatter || "Enter YAML front matter content",
+            title: this.plugin.i18n.frontMatter,
+            description: this.plugin.i18n.frontMatterDesc,
+            placeholder: this.plugin.i18n.frontMatterPlaceholder,
             action: {
                 callback: () => {
                     this.saveSetting("frontMatter");
@@ -303,7 +306,7 @@ class GitHubSettings {
             this.showMessage(this.plugin.i18n.testingConnection, "info");
 
             const [owner, repo] = config.repository.split('/');
-            const githubAPI = new GitHubAPI(config.accessToken);
+            const githubAPI = new GitHubAPI(config.accessToken, this.plugin.i18n);
 
             // 测试认证
             const authResult = await githubAPI.verifyAuth();

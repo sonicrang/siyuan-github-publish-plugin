@@ -62,5 +62,42 @@
     "uploadTo": "上传地址",
     "publishAs": "发布地址",
     
+    "accessTokenDesc": "需要 {link} 的 repo 权限",
+    "repositoryDesc": "格式为 username/repo",
+    "repositoryPlaceholder": "username/repo",
+    "customDomain": "自定义域名",
+    "customDomainDesc": "用于访问已发布笔记的自定义域名（可选）",
+    "customDomainPlaceholder": "例如：https://example.github.io",
+    "frontMatterDesc": "在 Markdown 文件开头添加 YAML 格式的元数据（支持 <TITLE> 和 <DATE> 占位符）",
+    "frontMatterPlaceholder": "输入 YAML Front Matter 内容",
+    "deletePublish": "删除发布",
+    "getNoteContentFailed": "获取笔记内容失败",
+    "publishCommitMessage": "doc: 发布笔记 {folderName}",
+    "deleteCommitMessage": "doc: 删除笔记 {folderName}",
+    
+    "githubErrors": {
+        "authFailed": "认证失败",
+        "authFailedCheckToken": "认证失败，请检查 Access Token",
+        "networkError": "网络错误",
+        "repoNotFoundOrNoAccess": "仓库不存在或无权访问",
+        "rateLimitOrNoPermission": "API 速率限制或权限不足",
+        "branchNotFound": "分支不存在",
+        "fileUploadFailed": "文件上传失败",
+        "fileNotFound": "文件不存在",
+        "fileAlreadyDeleted": "文件已删除或不存在",
+        "fileDeleteFailed": "文件删除失败",
+        "getDirContentsFailed": "获取目录内容失败",
+        "dirAlreadyDeleted": "目录已删除或不存在",
+        "getBranchRefFailed": "获取分支引用失败",
+        "getBaseCommitFailed": "获取基础提交失败",
+        "createBlobFailed": "创建文件对象失败 ({path}): {error}",
+        "createTreeFailed": "创建目录树失败",
+        "createCommitFailed": "创建提交失败",
+        "updateBranchRefFailed": "更新分支引用失败",
+        "dirDeletedSuccess": "目录删除成功",
+        "filesUploadedSuccess": "文件已通过单次提交上传成功",
+        "unknownError": "未知错误"
+    },
+    
     "feedback": "问题反馈"
 }

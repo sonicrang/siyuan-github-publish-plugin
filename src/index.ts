@@ -143,7 +143,7 @@ export default class GitHubPublishPlugin extends Plugin {
             // 上传地址
             menu.addItem({
                 icon: "iconGitHub",
-                label: `上传地址: ${publishRecord.markdownUrl}`,
+                label: `${this.i18n.uploadTo}: ${publishRecord.markdownUrl}`,
                 click: () => {
                     // 在浏览器中打开上传地址
                     window.open(publishRecord.markdownUrl, '_blank');
@@ -154,7 +154,7 @@ export default class GitHubPublishPlugin extends Plugin {
             if (publishRecord.publishUrl) {
                 menu.addItem({
                     icon: "iconLanguage",
-                    label: `发布地址: ${publishRecord.publishUrl}`,
+                    label: `${this.i18n.publishAs}: ${publishRecord.publishUrl}`,
                     click: () => {
                         // 在浏览器中打开发布地址
                         window.open(publishRecord.publishUrl, '_blank');
@@ -166,7 +166,7 @@ export default class GitHubPublishPlugin extends Plugin {
             menu.addSeparator();
             menu.addItem({
                 icon: "iconTrashcan",
-                label: "删除发布",
+                label: this.i18n.deletePublish,
                 click: () => {
                     this.deletePublish(publishRecord);
                 }
@@ -328,7 +328,7 @@ export default class GitHubPublishPlugin extends Plugin {
 
             const config = this.settings.getConfig();
             const [owner, repo] = config.repository.split('/');
-            const githubAPI = new GitHubAPI(config.accessToken);
+            const githubAPI = new GitHubAPI(config.accessToken, this.i18n);
 
             // 删除整个笔记目录（包括Markdown文件和图片）
             const noteDirectoryPath = joinPath(config.basePath, publishRecord.folderName);
@@ -337,12 +337,12 @@ export default class GitHubPublishPlugin extends Plugin {
                 repo,
                 config.branch,
                 noteDirectoryPath,
-                `doc: 删除笔记 ${publishRecord.folderName}`
+                this.i18n.deleteCommitMessage.replace("{folderName}", publishRecord.folderName)
             );
 
             if (deleteResult.error) {
                 console.error("Note directory deletion failed:", deleteResult);
-                throw new Error(`删除失败: ${deleteResult.error}`);
+                throw new Error(deleteResult.error);
             }
 
             // 从发布记录中移除
@@ -452,7 +452,7 @@ export default class GitHubPublishPlugin extends Plugin {
                 content: `
                     <div class="b3-dialog__content">
                         <div class="b3-label" style="display: flex; align-items: center; gap: 8px;">
-                            <span>${this.i18n.uploadFolder}：</span>
+                            <span>${this.i18n.uploadFolder}:</span>
                             <input type="text" id="fileNameInput"
                                    value="${noteTitle}"
                                    class="b3-text-field"
@@ -460,7 +460,7 @@ export default class GitHubPublishPlugin extends Plugin {
                         </div>
                         ${config.frontMatter && config.frontMatter.trim() ? `
                         <div class="b3-label" style="margin-top: 8px;">
-                            <span>${this.i18n.frontMatter}：</span>
+                            <span>${this.i18n.frontMatter}:</span>
                             <textarea id="frontMatterInput" style="margin-top: 8px; padding: 12px; background: var(--b3-theme-surface-light); border-radius: 4px; font-family: monospace; font-size: 12px; white-space: pre-wrap; max-height: 200px; overflow-y: auto; width: 100%; min-height: 100px; resize: vertical;"></textarea>
                         </div>
                         ` : ''}
@@ -507,9 +507,9 @@ export default class GitHubPublishPlugin extends Plugin {
             const updateFilePathPreview = () => {
                 const fileName = fileNameInput.value.trim() || noteTitle;
                 if (config.customDomain) {
-                    filePathPreview.innerHTML = `上传至: github.com/${config.repository}/${joinPath(config.basePath, fileName)}/index.md<br>发布为: ${config.customDomain}/${fileName}`;
+                    filePathPreview.innerHTML = `${this.i18n.uploadTo}: github.com/${config.repository}/${joinPath(config.basePath, fileName)}/index.md<br>${this.i18n.publishAs}: ${config.customDomain}/${fileName}`;
                 } else {
-                    filePathPreview.textContent = `上传至: github.com/${config.repository}/${joinPath(config.basePath, fileName)}/index.md`;
+                    filePathPreview.textContent = `${this.i18n.uploadTo}: github.com/${config.repository}/${joinPath(config.basePath, fileName)}/index.md`;
                 }
                 // 同时更新 Front matter 输入框
                 updateFrontMatterInput();
@@ -554,7 +554,7 @@ export default class GitHubPublishPlugin extends Plugin {
                     resolve(response.data.content);
                 } else {
                     console.error("Failed to get markdown content:", response);
-                    reject(new Error("获取笔记内容失败"));
+                    reject(new Error(this.i18n.getNoteContentFailed));
                 }
             });
         });
@@ -566,7 +566,7 @@ export default class GitHubPublishPlugin extends Plugin {
      */
     private async publishToGitHub(config: GitHubConfig, folderName: string, processedContent: { content: string, images: ImageInfo[] }, progressCallback?: () => void, frontMatter?: string) {
         const [owner, repo] = config.repository.split('/');
-        const githubAPI = new GitHubAPI(config.accessToken);
+        const githubAPI = new GitHubAPI(config.accessToken, this.i18n);
 
         // 创建文件路径
         const filePath = joinPath(config.basePath, folderName, 'index.md');
@@ -625,12 +625,12 @@ export default class GitHubPublishPlugin extends Plugin {
             repo,
             config.branch,
             files,
-            `doc: 发布笔记 ${folderName}`
+            this.i18n.publishCommitMessage.replace("{folderName}", folderName)
         );
 
         if (uploadResult.error) {
             console.error("Batch upload failed:", uploadResult);
-            throw new Error(`发布失败: ${uploadResult.error}`);
+            throw new Error(uploadResult.error);
         } else {
             console.log("Batch upload successful:", uploadResult.data);
         }

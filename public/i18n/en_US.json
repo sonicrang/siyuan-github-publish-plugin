@@ -22,7 +22,7 @@
     "configIncomplete": "Configuration incomplete",
     "pleaseOpenNote": "Please open a note first",
     
-    "enterFileName": "Please enter file name",
+    "enterFileName": "Please enter upload folder name",
     "cancel": "Cancel",
     
     "importantNote": "<strong>Note:</strong> GitHub Personal Access Token with repo permissions is required",
@@ -61,6 +61,43 @@
     
     "uploadTo": "Upload Path",
     "publishAs": "Publish Path",
+    
+    "accessTokenDesc": "Requires a {link} with repo permissions",
+    "repositoryDesc": "Format: username/repo",
+    "repositoryPlaceholder": "username/repo",
+    "customDomain": "Custom Domain",
+    "customDomainDesc": "Custom domain for your published notes website (optional)",
+    "customDomainPlaceholder": "e.g., https://example.github.io",
+    "frontMatterDesc": "Add metadata in YAML format at the beginning of Markdown files (supports <TITLE> and <DATE> placeholders)",
+    "frontMatterPlaceholder": "Enter YAML front matter content",
+    "deletePublish": "Delete Publish",
+    "getNoteContentFailed": "Failed to get note content",
+    "publishCommitMessage": "doc: publish note {folderName}",
+    "deleteCommitMessage": "doc: delete note {folderName}",
+    
+    "githubErrors": {
+        "authFailed": "Authentication failed",
+        "authFailedCheckToken": "Authentication failed, please check your Access Token",
+        "networkError": "Network error",
+        "repoNotFoundOrNoAccess": "Repository not found or no access",
+        "rateLimitOrNoPermission": "API rate limit exceeded or insufficient permissions",
+        "branchNotFound": "Branch not found",
+        "fileUploadFailed": "File upload failed",
+        "fileNotFound": "File not found",
+        "fileAlreadyDeleted": "File already deleted or not found",
+        "fileDeleteFailed": "File deletion failed",
+        "getDirContentsFailed": "Failed to get directory contents",
+        "dirAlreadyDeleted": "Directory already deleted or not found",
+        "getBranchRefFailed": "Failed to get branch reference",
+        "getBaseCommitFailed": "Failed to get base commit",
+        "createBlobFailed": "Failed to create blob for {path}: {error}",
+        "createTreeFailed": "Failed to create new tree",
+        "createCommitFailed": "Failed to create commit",
+        "updateBranchRefFailed": "Failed to update branch reference",
+        "dirDeletedSuccess": "Directory deleted successfully",
+        "filesUploadedSuccess": "Files uploaded successfully in single commit",
+        "unknownError": "Unknown error"
+    },
     
     "feedback": "Feedback"
 }
