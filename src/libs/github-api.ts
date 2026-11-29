@@ -6,9 +6,74 @@ import type { GitHubAPIResponse } from "../types/github";
 class GitHubAPI {
     private baseURL = 'https://api.github.com';
     private token: string;
+    private i18n?: Record<string, any>;
 
-    constructor(token: string) {
+    constructor(token: string, i18n?: Record<string, any>) {
         this.token = token;
+        this.i18n = i18n;
+    }
+
+    private t(key: string, fallback: string): string {
+        return this.i18n?.githubErrors?.[key] || fallback;
+    }
+
+    /**
+     * 提取原始错误文本，无法判定具体错误时回退到显示原文
+     */
+    private static getRawErrorMessage(error: unknown): string {
+        if (typeof error === 'string') {
+            return error.trim();
+        }
+        if (error instanceof Error) {
+            return error.message.trim();
+        }
+        if (error && typeof error === 'object') {
+            const obj = error as Record<string, unknown>;
+            if (typeof obj.message === 'string' && obj.message.trim()) {
+                return obj.message.trim();
+            }
+            if (typeof obj.error === 'string' && obj.error.trim()) {
+                return obj.error.trim();
+            }
+            try {
+                const serialized = JSON.stringify(error);
+                if (serialized && serialized !== '{}') {
+                    return serialized;
+                }
+            } catch {
+                // 忽略循环引用
+            }
+        }
+        if (error !== null && error !== undefined) {
+            return String(error).trim();
+        }
+        return '';
+    }
+
+    /**
+     * 从失败的 HTTP 响应中提取错误信息，无法解析标准 message 时回退到响应原文或状态文本
+     */
+    private async getResponseError(response: Response, fallbackKey: string, fallbackText: string): Promise<string> {
+        try {
+            const rawText = (await response.text()).trim();
+            if (rawText) {
+                try {
+                    const errorData = JSON.parse(rawText);
+                    if (typeof errorData?.message === 'string' && errorData.message.trim()) {
+                        return errorData.message.trim();
+                    }
+                } catch {
+                    // 非 JSON 响应，直接回退到原文
+                }
+                return rawText;
+            }
+        } catch {
+            // 读取响应体失败时继续回退
+        }
+        if (response.statusText) {
+            return `${response.status} ${response.statusText}`;
+        }
+        return this.t(fallbackKey, fallbackText);
     }
 
     /**
@@ -32,16 +97,15 @@ class GitHubAPI {
                     data: userData
                 };
             } else {
-                const errorData = await response.json();
                 return {
                     status: response.status,
-                    error: errorData.message || 'Authentication failed'
+                    error: await this.getResponseError(response, 'authFailed', 'Authentication failed')
                 };
             }
         } catch (error) {
             return {
                 status: 0,
-                error: error instanceof Error ? error.message : 'Network error'
+                error: GitHubAPI.getRawErrorMessage(error) || this.t('networkError', 'Network error')
             };
         }
     }
@@ -67,16 +131,15 @@ class GitHubAPI {
                     data: repoData
                 };
             } else {
-                const errorData = await response.json();
                 return {
                     status: response.status,
-                    error: errorData.message || 'Repository not found or no access'
+                    error: await this.getResponseError(response, 'repoNotFoundOrNoAccess', 'Repository not found or no access')
                 };
             }
         } catch (error) {
             return {
                 status: 0,
-                error: error instanceof Error ? error.message : 'Network error'
+                error: GitHubAPI.getRawErrorMessage(error) || this.t('networkError', 'Network error')
             };
         }
     }
@@ -102,16 +165,15 @@ class GitHubAPI {
                     data: branchData
                 };
             } else {
-                const errorData = await response.json();
                 return {
                     status: response.status,
-                    error: errorData.message || 'Branch not found'
+                    error: await this.getResponseError(response, 'branchNotFound', 'Branch not found')
                 };
             }
         } catch (error) {
             return {
                 status: 0,
-                error: error instanceof Error ? error.message : 'Network error'
+                error: GitHubAPI.getRawErrorMessage(error) || this.t('networkError', 'Network error')
             };
         }
     }
@@ -160,16 +222,15 @@ class GitHubAPI {
                     data: result
                 };
             } else {
-                const errorData = await response.json();
                 return {
                     status: response.status,
-                    error: errorData.message || 'File upload failed'
+                    error: await this.getResponseError(response, 'fileUploadFailed', 'File upload failed')
                 };
             }
         } catch (error) {
             return {
                 status: 0,
-                error: error instanceof Error ? error.message : 'Network error'
+                error: GitHubAPI.getRawErrorMessage(error) || this.t('networkError', 'Network error')
             };
         }
     }
@@ -200,7 +261,7 @@ class GitHubAPI {
         } catch (error) {
             return {
                 status: 0,
-                error: error instanceof Error ? error.message : 'Network error'
+                error: GitHubAPI.getRawErrorMessage(error) || this.t('networkError', 'Network error')
             };
         }
     }
@@ -239,7 +300,7 @@ class GitHubAPI {
             if (fileInfo.status === 404) {
                 return {
                     status: 200,
-                    data: { message: 'File already deleted or not found' }
+                    data: { message: this.t('fileAlreadyDeleted', 'File already deleted or not found') }
                 };
             }
             
@@ -247,7 +308,7 @@ class GitHubAPI {
             if (fileInfo.status !== 200 || !fileInfo.data) {
                 return {
                     status: fileInfo.status,
-                    error: fileInfo.error || 'File not found'
+                    error: fileInfo.error || this.t('fileNotFound', 'File not found')
                 };
             }
 
@@ -275,16 +336,15 @@ class GitHubAPI {
                     data: result
                 };
             } else {
-                const errorData = await response.json();
                 return {
                     status: response.status,
-                    error: errorData.message || 'File deletion failed'
+                    error: await this.getResponseError(response, 'fileDeleteFailed', 'File deletion failed')
                 };
             }
         } catch (error) {
             return {
                 status: 0,
-                error: error instanceof Error ? error.message : 'Network error'
+                error: GitHubAPI.getRawErrorMessage(error) || this.t('networkError', 'Network error')
             };
         }
     }
@@ -292,15 +352,17 @@ class GitHubAPI {
     /**
      * 格式化错误信息
      */
-    static formatError(error: any): string {
-        if (error.response?.status === 404) {
-            return "仓库不存在或无权访问";
-        } else if (error.response?.status === 403) {
-            return "API 速率限制或权限不足";
-        } else if (error.response?.status === 401) {
-            return "认证失败，请检查 Access Token";
+    static formatError(error: any, i18n?: Record<string, any>): string {
+        const errors = i18n?.githubErrors;
+        const status = error?.response?.status ?? error?.status;
+        if (status === 404) {
+            return errors?.repoNotFoundOrNoAccess || 'Repository not found or no access';
+        } else if (status === 403) {
+            return errors?.rateLimitOrNoPermission || 'API rate limit exceeded or insufficient permissions';
+        } else if (status === 401) {
+            return errors?.authFailedCheckToken || 'Authentication failed, please check your Access Token';
         } else {
-            return error.message || "未知错误";
+            return GitHubAPI.getRawErrorMessage(error) || errors?.unknownError || 'Unknown error';
         }
     }
 
@@ -330,16 +392,15 @@ class GitHubAPI {
                     data: contents
                 };
             } else {
-                const errorData = await response.json();
                 return {
                     status: response.status,
-                    error: errorData.message || 'Failed to get directory contents'
+                    error: await this.getResponseError(response, 'getDirContentsFailed', 'Failed to get directory contents')
                 };
             }
         } catch (error) {
             return {
                 status: 0,
-                error: error instanceof Error ? error.message : 'Network error'
+                error: GitHubAPI.getRawErrorMessage(error) || this.t('networkError', 'Network error')
             };
         }
     }
@@ -362,7 +423,7 @@ class GitHubAPI {
             if (contentsResult.status === 404) {
                 return {
                     status: 200,
-                    data: { message: 'Directory already deleted or not found' }
+                    data: { message: this.t('dirAlreadyDeleted', 'Directory already deleted or not found') }
                 };
             }
             
@@ -382,10 +443,9 @@ class GitHubAPI {
             });
 
             if (!refResponse.ok) {
-                const errorData = await refResponse.json();
                 return {
                     status: refResponse.status,
-                    error: errorData.message || 'Failed to get branch reference'
+                    error: await this.getResponseError(refResponse, 'getBranchRefFailed', 'Failed to get branch reference')
                 };
             }
 
@@ -403,10 +463,9 @@ class GitHubAPI {
             });
 
             if (!commitResponse.ok) {
-                const errorData = await commitResponse.json();
                 return {
                     status: commitResponse.status,
-                    error: errorData.message || 'Failed to get base commit'
+                    error: await this.getResponseError(commitResponse, 'getBaseCommitFailed', 'Failed to get base commit')
                 };
             }
 
@@ -436,10 +495,9 @@ class GitHubAPI {
             });
 
             if (!newTreeResponse.ok) {
-                const errorData = await newTreeResponse.json();
                 return {
                     status: newTreeResponse.status,
-                    error: errorData.message || 'Failed to create new tree'
+                    error: await this.getResponseError(newTreeResponse, 'createTreeFailed', 'Failed to create new tree')
                 };
             }
 
@@ -462,10 +520,9 @@ class GitHubAPI {
             });
 
             if (!newCommitResponse.ok) {
-                const errorData = await newCommitResponse.json();
                 return {
                     status: newCommitResponse.status,
-                    error: errorData.message || 'Failed to create commit'
+                    error: await this.getResponseError(newCommitResponse, 'createCommitFailed', 'Failed to create commit')
                 };
             }
 
@@ -487,21 +544,20 @@ class GitHubAPI {
             });
 
             if (!updateRefResponse.ok) {
-                const errorData = await updateRefResponse.json();
                 return {
                     status: updateRefResponse.status,
-                    error: errorData.message || 'Failed to update branch reference'
+                    error: await this.getResponseError(updateRefResponse, 'updateBranchRefFailed', 'Failed to update branch reference')
                 };
             }
 
             return {
                 status: 200,
-                data: { message: 'Directory deleted successfully' }
+                data: { message: this.t('dirDeletedSuccess', 'Directory deleted successfully') }
             };
         } catch (error) {
             return {
                 status: 0,
-                error: error instanceof Error ? error.message : 'Network error'
+                error: GitHubAPI.getRawErrorMessage(error) || this.t('networkError', 'Network error')
             };
         }
     }
@@ -532,10 +588,9 @@ class GitHubAPI {
             });
 
             if (!refResponse.ok) {
-                const errorData = await refResponse.json();
                 return {
                     status: refResponse.status,
-                    error: errorData.message || 'Failed to get branch reference'
+                    error: await this.getResponseError(refResponse, 'getBranchRefFailed', 'Failed to get branch reference')
                 };
             }
 
@@ -553,10 +608,9 @@ class GitHubAPI {
             });
 
             if (!commitResponse.ok) {
-                const errorData = await commitResponse.json();
                 return {
                     status: commitResponse.status,
-                    error: errorData.message || 'Failed to get base commit'
+                    error: await this.getResponseError(commitResponse, 'getBaseCommitFailed', 'Failed to get base commit')
                 };
             }
 
@@ -590,8 +644,12 @@ class GitHubAPI {
                 });
 
                 if (!blobResponse.ok) {
-                    const errorData = await blobResponse.json();
-                    throw new Error(`Failed to create blob for ${file.path}: ${errorData.message}`);
+                    const blobError = await this.getResponseError(blobResponse, 'unknownError', 'Unknown error');
+                    throw new Error(
+                        this.t('createBlobFailed', 'Failed to create blob for {path}: {error}')
+                            .replace('{path}', file.path)
+                            .replace('{error}', blobError)
+                    );
                 }
 
                 const blobData = await blobResponse.json();
@@ -622,10 +680,9 @@ class GitHubAPI {
             });
 
             if (!newTreeResponse.ok) {
-                const errorData = await newTreeResponse.json();
                 return {
                     status: newTreeResponse.status,
-                    error: errorData.message || 'Failed to create new tree'
+                    error: await this.getResponseError(newTreeResponse, 'createTreeFailed', 'Failed to create new tree')
                 };
             }
 
@@ -648,10 +705,9 @@ class GitHubAPI {
             });
 
             if (!newCommitResponse.ok) {
-                const errorData = await newCommitResponse.json();
                 return {
                     status: newCommitResponse.status,
-                    error: errorData.message || 'Failed to create commit'
+                    error: await this.getResponseError(newCommitResponse, 'createCommitFailed', 'Failed to create commit')
                 };
             }
 
@@ -673,21 +729,20 @@ class GitHubAPI {
             });
 
             if (!updateRefResponse.ok) {
-                const errorData = await updateRefResponse.json();
                 return {
                     status: updateRefResponse.status,
-                    error: errorData.message || 'Failed to update branch reference'
+                    error: await this.getResponseError(updateRefResponse, 'updateBranchRefFailed', 'Failed to update branch reference')
                 };
             }
 
             return {
                 status: 200,
-                data: { message: 'Files uploaded successfully in single commit' }
+                data: { message: this.t('filesUploadedSuccess', 'Files uploaded successfully in single commit') }
             };
         } catch (error) {
             return {
                 status: 0,
-                error: error instanceof Error ? error.message : 'Network error'
+                error: GitHubAPI.getRawErrorMessage(error) || this.t('networkError', 'Network error')
             };
         }
     }
